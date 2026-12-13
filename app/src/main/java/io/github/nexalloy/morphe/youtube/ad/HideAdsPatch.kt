@@ -7,6 +7,7 @@ import app.morphe.extension.youtube.patches.components.AdsFilter
 import app.morphe.extension.youtube.settings.preference.ChannelWhitelistPreference
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers
+import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.shared.ad.HideFullscreenAds
 import io.github.nexalloy.morphe.shared.ad.registerHideFullscreenAdsPreferences
 import io.github.nexalloy.morphe.shared.misc.litho.filter.addLithoFilter
@@ -92,8 +93,8 @@ val HideAds = patch(
 
     // TODO: Hide end screen store banner
 
-    // Hide get premium
-    GetPremiumViewFingerprint.hookMethod {
+    // Hide get premium. The view class was removed in 21.49; skip when it is not found.
+    GetPremiumViewFingerprint.memberOrNull?.hookMethod {
         after {
             if (AdsFilter.hideGetPremiumView()) {
                 val view = it.thisObject as View

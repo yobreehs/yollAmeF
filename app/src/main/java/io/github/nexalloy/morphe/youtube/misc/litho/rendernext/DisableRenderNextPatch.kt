@@ -1,6 +1,7 @@
 package io.github.nexalloy.morphe.youtube.misc.litho.rendernext
 
 import de.robv.android.xposed.XC_MethodReplacement
+import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.youtube.insertLiteralOverride
 import io.github.nexalloy.patch
 
@@ -19,12 +20,12 @@ val DisableRenderNext = patch(
     // Force the RenderNext feature flag off, if read through the standard flag getter.
     insertLiteralOverride(RenderNextFlagLiteral)
 
-    // The no-argument RenderNext flag getter.
-    RenderNextFeatureFlagFingerprint.hookMethod(XC_MethodReplacement.returnConstant(false))
+    // The no-argument RenderNext flag getter, which no longer exists in 21.49.
+    RenderNextFeatureFlagFingerprint.memberOrNull?.hookMethod(XC_MethodReplacement.returnConstant(false))
 
     // Whatever the server asked for, never present elements with RenderNext.
-    RenderNextEnablementCheckFingerprint.hookMethod(XC_MethodReplacement.returnConstant(false))
+    RenderNextEnablementCheckFingerprint.memberOrNull?.hookMethod(XC_MethodReplacement.returnConstant(false))
 
     // Never convert Litho components to RenderNext.
-    RenderNextTemplateCheckFingerprint.hookMethod(XC_MethodReplacement.returnConstant(false))
+    RenderNextTemplateCheckFingerprint.memberOrNull?.hookMethod(XC_MethodReplacement.returnConstant(false))
 }

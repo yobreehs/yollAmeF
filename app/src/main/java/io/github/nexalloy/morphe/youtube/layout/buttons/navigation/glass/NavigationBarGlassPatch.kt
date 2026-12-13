@@ -2,7 +2,6 @@ package io.github.nexalloy.morphe.youtube.layout.buttons.navigation.glass
 
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewParent
 import app.morphe.extension.shared.Logger
@@ -11,7 +10,6 @@ import app.morphe.extension.shared.ResourceUtils
 import app.morphe.extension.shared.settings.preference.SeekBarPreference
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable
 import app.morphe.extension.youtube.patches.NavigationBarPatch
-import app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar
 import app.morphe.extension.youtube.settings.Settings
 import app.morphe.extension.youtube.settings.preference.YouTubeGlassNavigationBarPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.NonInteractivePreference
@@ -21,9 +19,9 @@ import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreferenc
 import io.github.nexalloy.MethodHookParam
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBar
+import io.github.nexalloy.morphe.youtube.insertLiteralOverride
 import io.github.nexalloy.morphe.youtube.misc.navigation.NavigationBarAnimationAllControllersFingerprint
 import io.github.nexalloy.morphe.youtube.misc.navigation.NavigationBarAnimationFingerprint
-import io.github.nexalloy.morphe.youtube.insertLiteralOverride
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
 import org.luckypray.dexkit.wrap.DexMethod
@@ -61,8 +59,8 @@ private const val TRANSLUCENT_NAVIGATION_BAR_STYLE_FLAG = 45633329L
  *
  * The patcher version injects overrides into `PivotBar` and into the frosted background drawable.
  * In this module the same extension helpers are called from hooks on the framework methods that
- * the navigation bar uses. The hooks are always installed: the settings are read for every frame,
- * so the glass can be turned on and off in the settings without restarting the app.
+ * the navigation bar uses. The hooks are always installed; like the patcher, the glass reads its
+ * settings when the extension class is initialized, and the app restarts after changing them.
  */
 val NavigationBarGlass = patch(
     name = "Glass navigation bar",
@@ -77,6 +75,14 @@ val NavigationBarGlass = patch(
                     SwitchPreference("morphe_navigation_bar_glass", summary = true),
                     NonInteractivePreference(
                         key = "morphe_navigation_bar_glass_opacity",
+                        titleKey = "morphe_glass_opacity_title",
+                        tag = SeekBarPreference::class.java,
+                        selectable = true,
+                    ),
+                    SwitchPreference("morphe_navigation_bar_glass_round", summary = true),
+                    SwitchPreference("morphe_navigation_bar_glass_edge", summary = true),
+                    NonInteractivePreference(
+                        key = "morphe_navigation_bar_glass_bottom_margin",
                         tag = SeekBarPreference::class.java,
                         selectable = true,
                     ),
@@ -87,9 +93,6 @@ val NavigationBarGlass = patch(
                         tag = YouTubeGlassNavigationBarPreference::class.java,
                         selectable = true,
                     ),
-                    // Also here: the labels belong to the glass layout, but the setting is
-                    // shared with the General navigation bar screen.
-                    SwitchPreference("morphe_hide_navigation_button_labels", summary = true),
                 ),
             ),
         )
@@ -181,8 +184,7 @@ val NavigationBarGlass = patch(
 
     // The patcher applies the glass when the bottom bar container is created. The navigation bar
     // is also caught when it is attached to the window, so the glass is applied even for the
-    // layouts that never call `addOnLayoutChangeListener` for the container, and so turning the
-    // glass on in the settings takes effect without restarting the app.
+    // layouts that never call `addOnLayoutChangeListener` for the container.
     hookPivotBarMethod("onAttachedToWindow", "()V") { param ->
         val view = param.thisObject as? View ?: return@hookPivotBarMethod
         try {
@@ -289,91 +291,16 @@ val NavigationBarGlass = patch(
         }
     }
 
-    // Observe touches for the press animation of the glass: the capsule breathes slightly and a
-    // soft highlight follows the finger. The events are not consumed, so tab clicks keep working.
-    hookPivotBarMethod("dispatchTouchEvent", "(Landroid/view/MotionEvent;)Z") { param ->
-        val event = param.args[0] as? MotionEvent ?: return@hookPivotBarMethod
-        try {
-            YouTubeGlassNavigationBar.onNavigationBarTouch(event)
-        } catch (ex: Throwable) {
-            Logger.printException { "Glass navigation bar touch failure" }
-        }
-    }
-
-    // The app sometimes shows and hides the navigation bar without its own slide animation
-    // (the second argument is false), which makes the glass capsule jump into place while only
-    // the tabs animate. Force its animation while the glass is enabled, so the capsule follows
-    // the bar instead of appearing and disappearing instantly.
-    //
-    // On 21.45+ an experiment (flag 45649805) adds a second show/hide controller, called right
-    // after the first one with the same arguments. When the experiment is enabled, the first
-    // controller returns immediately without animating, so every controller has to be forced.
-    NavigationBarAnimationAllControllersFingerprint.dexMethodList.forEach { method ->
+    // The app sometimes shows and hides the navigation bar without animation (the second
+    // argument is false), which makes the glass capsule jump while the tabs animate. Force the
+    // animation argument for every controller, but leave the app's animation experiment alone:
+    // disabling it pinned the bar to the old classic animation.
+    (NavigationBarAnimationAllControllersFingerprint.dexMethodList +
+            NavigationBarAnimationFingerprint.dexMethodList).forEach { method ->
         method.hookMethod {
             before { param ->
-                if (Settings.NAVIGATION_BAR_GLASS.get() && param.args[1] == false) {
+                if (Settings.NAVIGATION_BAR_GLASS.get() && param.args.getOrNull(1) == false) {
                     param.args[1] = true
-                    Logger.printDebug { "Glass navigation bar animation forced: ${method.methodSign}" }
-                }
-            }
-        }
-    }
-
-    // The experiment flag above cannot be forced through: the second controller is entered even
-    // with a forced animation argument, but its animation only runs from a known final state
-    // (its visibility field is otherwise out of sync and it returns without doing anything).
-    // Force the experiment off instead: both controllers then pass through the classic animated
-    // controller, whose animation is unconditional. The checker class is obfuscated and its
-    // name changes between versions, so it is discovered here from the fields of the hooked
-    // controller: a field whose type has a method taking (int, long, boolean) and returning
-    // boolean is the feature flag checker. Hooked once, only while the glass is enabled.
-    val forcedExperimentCheckers = HashSet<String>()
-    NavigationBarAnimationAllControllersFingerprint.dexMethodList.forEach { method ->
-        method.hookMethod {
-            before { param ->
-                if (!Settings.NAVIGATION_BAR_GLASS.get()) return@before
-
-                try {
-                    for (field in param.thisObject.javaClass.declaredFields) {
-                        val checkerType = field.type
-                        for (checkerMethod in checkerType.declaredMethods) {
-                            if (checkerMethod.returnType != java.lang.Boolean.TYPE) continue
-                            val parameterTypes = checkerMethod.parameterTypes
-                            if (parameterTypes.size != 3) continue
-                            if (parameterTypes[0] != Integer.TYPE || parameterTypes[1] != java.lang.Long.TYPE
-                                || parameterTypes[2] != java.lang.Boolean.TYPE
-                            ) continue
-
-                            // Nested classes keep the '$' of the binary name in the signature.
-                            val signature = "L${checkerType.name};->${checkerMethod.name}(IJZ)Z"
-                            if (!forcedExperimentCheckers.add(signature)) continue
-
-                            DexMethod(signature).hookMethod {
-                                before { checkerParam ->
-                                    if (!Settings.NAVIGATION_BAR_GLASS.get()) return@before
-                                    if (checkerParam.args[1] == 45649805L) {
-                                        checkerParam.result = false
-                                    }
-                                }
-                            }
-                            Logger.printDebug { "Glass navigation bar experiment flag disabled: $signature" }
-                        }
-                    }
-                } catch (ex: Throwable) {
-                    Logger.printException { "Glass navigation bar experiment flag failure" }
-                }
-            }
-        }
-    }
-
-    // The controller of the classic layout only (not matched by the experiment layout),
-    // forced as well in case the fingerprint above does not match on a new app version.
-    NavigationBarAnimationFingerprint.dexMethodList.forEach { method ->
-        method.hookMethod {
-            before { param ->
-                if (Settings.NAVIGATION_BAR_GLASS.get() && param.args[1] == false) {
-                    param.args[1] = true
-                    Logger.printDebug { "Glass navigation bar animation forced" }
                 }
             }
         }

@@ -13,7 +13,7 @@ import io.github.nexalloy.morphe.opcode
 
 internal object PageBottomMarginFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Landroid/graphics/Rect;"),
+    parameters = listOf("Landroid/graphics/Rect;", "Z"),
     filters = listOf(
         methodCall(smali = "Landroid/view/View;->findFocus()Landroid/view/View;"),
         methodCall(
@@ -60,15 +60,17 @@ internal object BrowseListBottomPaddingFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Ljava/lang/Object;"),
     filters = listOf(
-        methodCall(
-            definingClass = "Landroid/support/v7/widget/RecyclerView;",
-            name = "getPaddingRight"
-        ),
+        // In 21.49 the bottom inset is read before the paddings of the list, not after,
+        // so the field access comes first and the getPaddingRight call only follows later.
         fieldAccess(
             opcode = Opcode.IGET,
             definingClass = "Landroid/graphics/Rect;",
-            name = "bottom",
-            location = MatchAfterWithin(6)
+            name = "bottom"
+        ),
+        methodCall(
+            definingClass = "Landroid/support/v7/widget/RecyclerView;",
+            name = "getPaddingRight",
+            location = MatchAfterWithin(15)
         ),
         methodCall(
             definingClass = "Landroid/support/v7/widget/RecyclerView;",
@@ -94,11 +96,11 @@ internal val pageBottomMarginConstructor = findMethodDirect {
 internal val pageKeyboardInsetsMethod = findMethodDirect {
     val match = PageBottomMarginFingerprint.match()
     val instructions = match.method.instructions
-    // Newer targets read the keyboard inset through a helper without calling getRootView.
-    // Both forms occur only on the keyboard branch, immediately before the Rect.bottom fallback.
+    // Look at the whole keyboard branch: in 21.49 the inset helper is called after the
+    // Rect.bottom fallback, not between the focus check and the fallback.
     instructions.subList(
         match.instructionMatches[1].index + 1,
-        match.instructionMatches.last().index
+        instructions.size
     ).last {
             it.opcode in listOf(Opcode.INVOKE_STATIC.opCode, Opcode.INVOKE_STATIC_RANGE.opCode) &&
                     it.methodRef?.paramTypes?.map { it.descriptor } == listOf("Landroid/view/View;")

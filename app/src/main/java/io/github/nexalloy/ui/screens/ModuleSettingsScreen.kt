@@ -1,6 +1,5 @@
 package io.github.nexalloy.ui.screens
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.nexalloy.AppPatchInfo
 import io.github.nexalloy.BuildConfig
+import io.github.nexalloy.BuildDate
 import io.github.nexalloy.R
 import io.github.nexalloy.appPatchConfigurations
 import io.github.nexalloy.ui.components.AppIcon
@@ -57,6 +57,8 @@ import io.github.nexalloy.ui.components.SettingsRow
 import io.github.nexalloy.ui.components.SwitchRow
 import io.github.nexalloy.ui.components.isPackageInstalled
 import io.github.nexalloy.ui.theme.FemAlloyTheme
+import java.text.DateFormat
+import java.util.Date
 
 private data class LicenseEntry(val title: String, val summary: String, val url: String)
 
@@ -221,11 +223,12 @@ fun ModuleSettingsScreen(
                                 )
                                 RowDivider()
                                 SettingsRow(
-                                    title = stringResource(R.string.faq_title),
+                                    title = stringResource(R.string.github_repo_title),
+                                    summary = "https://github.com/yobreehs/yollAmeF",
                                     trailing = { Chevron() },
                                     onClick = {
                                         onOpenUrl(
-                                            "https://github.com/sheerboy/FemAlloy/wiki/Frequently-Asked-Questions",
+                                            "https://github.com/yobreehs/yollAmeF",
                                         )
                                     },
                                 )
@@ -390,12 +393,15 @@ private fun StatusCard(activated: Boolean) {
 
 @Composable
 private fun versionSummary(): String {
-    val buildDate = DateUtils.getRelativeTimeSpanString(BuildConfig.COMMIT_DATE * 1000)
+    val buildDate = remember {
+        DateFormat.getDateInstance(DateFormat.MEDIUM)
+            .format(Date(BuildDate.EPOCH_SECONDS * 1000))
+    }
     return stringResource(
         R.string.settings_version_summary,
         BuildConfig.VERSION_NAME,
         BuildConfig.COMMIT_HASH,
         BuildConfig.BUILD_TYPE,
-        buildDate.toString(),
+        buildDate,
     )
 }

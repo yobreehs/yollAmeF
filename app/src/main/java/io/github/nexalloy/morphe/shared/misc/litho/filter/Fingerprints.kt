@@ -5,7 +5,7 @@ import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.Opcode
-import io.github.nexalloy.morphe.OpcodesFilter
+import io.github.nexalloy.morphe.OpcodeFilter
 import io.github.nexalloy.morphe.fieldAccess
 import io.github.nexalloy.morphe.findClassDirect
 import io.github.nexalloy.morphe.findMethodDirect
@@ -92,11 +92,15 @@ object ProtobufBufferReferenceFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("I", "Ljava/nio/ByteBuffer;"),
-    filters = OpcodesFilter.opcodesToFilters(
-        Opcode.IPUT,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT,
-        Opcode.SUB_INT_2ADDR,
+    // In 21.49 the opcodes are no longer contiguous (an if-eqz sits between iput and
+    // invoke-virtual), so they cannot be encoded as a DexKit opcode sequence. Matching
+    // them "anywhere" falls back to a query on the first opcode, and the full sequence
+    // is verified while walking the instructions.
+    filters = listOf(
+        OpcodeFilter(Opcode.IPUT),
+        OpcodeFilter(Opcode.INVOKE_VIRTUAL),
+        OpcodeFilter(Opcode.MOVE_RESULT),
+        OpcodeFilter(Opcode.SUB_INT_2ADDR),
     )
 )
 

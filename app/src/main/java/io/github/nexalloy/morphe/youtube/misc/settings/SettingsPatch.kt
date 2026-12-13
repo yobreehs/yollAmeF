@@ -348,8 +348,8 @@ object PreferenceScreen : BasePreferenceScreen() {
     val NEW_PATCHES = Screen(
         key = "morphe_settings_screen_13_new_patches",
         summaryKey = null,
-        icon = "@drawable/morphe_settings_screen_13_new_patches",
-        iconBold = "@drawable/morphe_settings_screen_13_new_patches_bold",
+        icon = "@drawable/morphe_settings_screen_morphe",
+        iconBold = "@drawable/morphe_settings_screen_morphe_bold",
         layout = "@layout/preference_with_icon",
         sorting = Sorting.BY_KEY,
     )
@@ -357,8 +357,8 @@ object PreferenceScreen : BasePreferenceScreen() {
     val DEBUG = Screen(
         key = "morphe_settings_screen_14_debug",
         summaryKey = null,
-        icon = "@drawable/morphe_settings_screen_14_debug",
-        iconBold = "@drawable/morphe_settings_screen_14_debug_bold",
+        icon = "@drawable/morphe_settings_screen_advanced",
+        iconBold = "@drawable/morphe_settings_screen_advanced_bold",
         layout = "@layout/preference_with_icon",
         sorting = Sorting.BY_KEY,
     )

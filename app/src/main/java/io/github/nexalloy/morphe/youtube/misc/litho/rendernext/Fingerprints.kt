@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube.misc.litho.rendernext
 
+import io.github.nexalloy.SkipTest
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.literal
@@ -19,6 +20,8 @@ const val RenderNextFlagLiteral = 45661418L
 /**
  * The no-argument getter of the RenderNext flag (contains the flag literal).
  */
+// The literal is absent in YouTube 21.49; the patch treats the flag as optional.
+@SkipTest
 internal object RenderNextFeatureFlagFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf(),
@@ -45,7 +48,7 @@ internal object RenderNextEnablementCheckFingerprint : Fingerprint(
 internal object RenderNextTemplateCheckFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.STATIC),
     returnType = "Z",
-    parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;"),
+    parameters = listOf("Ljava/lang/String;", "L"),
     filters = listOf(
         literal(58),
         methodCall(smali = "Ljava/lang/String;->indexOf(I)I"),

@@ -21,6 +21,18 @@ fun onNavigationTabCreated(button: NavigationBar.NavigationButton, tabView: View
     hookNavigationButtonCreated.forEach { it(button, tabView) }
 }
 
+/**
+ * The patcher injects a call to the extension callback into [NavigationBar.navigationTabLoaded],
+ * but this module runs the extension without the patcher. After the app has registered the
+ * created tab in [NavigationBar], ask it which button the view belongs to and run the same
+ * callbacks the patched callback would have run.
+ */
+private fun notifyNavigationTabCreated(tabView: View) {
+    NavigationBar.getNavigationButtonForView(tabView)?.let { button ->
+        onNavigationTabCreated(button, tabView)
+    }
+}
+
 val hookNavigationButtonCreated: MutableList<(NavigationBar.NavigationButton, View) -> Unit> =
     mutableListOf()
 
@@ -45,7 +57,11 @@ val NavigationBarHook = patch(
     val drawableCreateMember = ::pivotBarButtonsCreateDrawableViewFingerprint.member
     if (drawableCreateMember != resourceStyledCreateMember) {
         ::initializeButtonsFingerprint.hookMethod(scopedHook(drawableCreateMember) {
-            after { NavigationBar.navigationTabLoaded(it.result as View) }
+            after {
+                val tabView = it.result as View
+                NavigationBar.navigationTabLoaded(tabView)
+                notifyNavigationTabCreated(tabView)
+            }
         })
     }
 
@@ -58,7 +74,9 @@ val NavigationBarHook = patch(
             PivotBarButtonsCreateResourceStyledViewFingerprint.member
         ) {
             after {
-                NavigationBar.navigationImageResourceTabLoaded(it.result as View)
+                val tabView = it.result as View
+                NavigationBar.navigationImageResourceTabLoaded(tabView)
+                notifyNavigationTabCreated(tabView)
             }
         })
 
