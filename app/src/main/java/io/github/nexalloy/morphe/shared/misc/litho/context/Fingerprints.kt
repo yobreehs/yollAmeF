@@ -1,9 +1,12 @@
 package io.github.nexalloy.morphe.shared.misc.litho.context
 
+import io.github.nexalloy.morphe.AccessFlags
+import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.findClassDirect
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findFieldFromToString
 import io.github.nexalloy.morphe.youtube.shared.conversionContextFingerprintToString
+import io.github.nexalloy.SkipTest
 import org.luckypray.dexkit.result.FieldUsingType
 
 val conversionContextClass = findClassDirect {
@@ -34,4 +37,19 @@ val horizontalCollectionSwipeProtectorFieldData = findFieldDirect {
 val heightConstraintFieldData = findFieldDirect {
     conversionContextFingerprintToString(this)
         .findFieldFromToString("heightConstraint=")
+}
+
+/**
+ * Observable list used by the feed, search results and related videos. The extension keeps
+ * these lists so a hidden element can be removed from its list instead of leaving an empty
+ * placeholder (the "phantom" shelf) behind.
+ */
+internal object ObservableListConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    accessFlags = listOf(AccessFlags.PROTECTED, AccessFlags.CONSTRUCTOR),
+    parameters = listOf("Ljava/util/List;", "L"),
+) {
+    init {
+        classMatcher { superClass("java.util.AbstractList") }
+    }
 }

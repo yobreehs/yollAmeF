@@ -214,7 +214,8 @@ internal object NavigationBarAnimationFingerprint : Fingerprint(
         methodCall(smali = "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->getVisibility()I"),
         methodCall(smali = "Landroid/animation/ValueAnimator;->ofFloat([F)Landroid/animation/ValueAnimator;"),
         methodCall(smali = "Landroid/animation/ValueAnimator;->ofInt([I)Landroid/animation/ValueAnimator;"),
-        methodCall(smali = "Landroid/view/animation/PathInterpolator;-><init>(FFFF)V")
+        // 21.49 no longer creates the PathInterpolator here, it uses an existing interpolator.
+        methodCall(smali = "Landroid/animation/ValueAnimator;->setInterpolator(Landroid/animation/TimeInterpolator;)V")
     )
 )
 

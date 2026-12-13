@@ -22,12 +22,43 @@ val gitCommitDateProvider = providers.exec {
     workingDir = rootProject.rootDir
 }.standardOutput.asText!!
 
+// Build time cannot be a buildConfigField: configuration cache and up-to-date checks would
+// freeze it at the first configuration. Generate a source file that is rewritten on every build.
+abstract class GenerateBuildDateTask : DefaultTask() {
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val file = outputDir.get().file("io/github/nexalloy/BuildDate.java").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            package io.github.nexalloy;
+
+            /** Generated at build time; do not edit. */
+            public final class BuildDate {
+                public static final long EPOCH_SECONDS = ${System.currentTimeMillis() / 1000L}L;
+
+                private BuildDate() {
+                }
+            }
+            """.trimIndent() + "\n"
+        )
+    }
+}
+
+val generateBuildDate = tasks.register<GenerateBuildDateTask>("generateBuildDate") {
+    outputDir.set(layout.buildDirectory.dir("generated/source/buildDate"))
+    outputs.upToDateWhen { false }
+}
+
 android {
     namespace = "io.github.nexalloy"
 
     defaultConfig {
         applicationId = "fem.alloy"
-        versionCode = 124
+        versionCode = 163
         versionName = "2.0.$versionCode"
         val patchVersion = Properties().apply {
             rootProject.file("morphe-patches/gradle.properties").inputStream().use { load(it) }
@@ -113,6 +144,12 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.sources.java?.addGeneratedSourceDirectory(generateBuildDate, GenerateBuildDateTask::outputDir)
+    }
+}
+
 // Exclude Morphe-specific files that depend on protobuf/innertube/javascriptengine
 // which are not available in the Xposed module build context.
 tasks.withType<JavaCompile>().configureEach {
@@ -181,6 +218,9 @@ dependencies {
     implementation(libs.protobuf.javalite)
     implementation(libs.collections4)
     implementation(libs.lang3)
+
+    // Upstream extension code that relies on libraries Morphe's patcher bundles itself.
+    // Provided by the Xposed/LSPosed runtime or only needed by optional features.
 }
 
 protobuf {

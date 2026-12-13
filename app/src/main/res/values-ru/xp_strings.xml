@@ -11,7 +11,7 @@
     <string name="open_source_license">Лицензии открытого кода</string>
     <string name="hide_icon_title">Скрыть иконку из лончера</string>
     <string name="hide_icon_summary">Также отключите «Force apps to show launcher icons» в LSPosed Manager.</string>
-    <string name="faq_title">Часто задаваемые вопросы</string>
+    <string name="github_repo_title">GitHub</string>
     <string name="disable_auto_check_update_title">Отключить автопроверку обновлений</string>
     <string name="module_not_activated_summary">Активируйте модуль в управлении модулями!</string>
     <string name="slogan_summary">LSPosed-модуль на базе Morphe, ReVanced и не только.\n\nЭто не официальный проект Morphe или ReVanced, не обращайтесь к их разработчикам за помощью.</string>

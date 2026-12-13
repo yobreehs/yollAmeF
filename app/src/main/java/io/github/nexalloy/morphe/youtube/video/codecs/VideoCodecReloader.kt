@@ -69,7 +69,7 @@ internal object VideoCodecReloader {
 
         val dismissed = dismissPlayer()
         Utils.runOnMainThreadDelayed({
-            LoadVideoPatch.openVideoIntent(url, false)
+            LoadVideoPatch.openUrl(url, false)
         }, if (dismissed) 500L else 0L)
     }
 

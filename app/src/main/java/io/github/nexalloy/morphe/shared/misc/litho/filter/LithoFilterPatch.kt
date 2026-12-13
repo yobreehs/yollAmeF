@@ -81,6 +81,17 @@ internal fun sharedLithoFilterPatch(
 ) {
     block()
 
+    // The patcher normally inserts this call. Keep the observable lists here so a filtered
+    // element can also be removed from its list, otherwise an empty shelf can stay visible.
+    runCatching {
+        io.github.nexalloy.morphe.shared.misc.litho.context.ObservableListConstructorFingerprint.hookMethod {
+            after {
+                (it.thisObject as? List<*>)?.let(LithoFilterPatch::addObservableList)
+            }
+        }
+    }.onFailure { ex ->
+        Logger.printException({ "LithoFilter: observable list hook unavailable" }, ex)
+    }
 
     // v2.2 removed useLegacyLithoFiltering(); keep the hook optional for older bases.
     runCatching {
@@ -105,6 +116,72 @@ internal fun sharedLithoFilterPatch(
         val protoBufferEncodeClass = ProtobufBufferEncodeFingerprint.declaredClass
         val accessibilityIdMethod = ::AccessibilityIdMethod.method
         val accessibilityTextMethod = ::accessibilityTextMethod.method
+
+        // Newer clients pass an interface whose no-argument methods return the native message
+        // that owns the encoded bytes, instead of passing the native message itself.
+        val bufferEncoderCache =
+            java.util.Collections.synchronizedMap(java.util.WeakHashMap<Class<*>, List<java.lang.reflect.Method>>())
+        val bestBufferGetterCache =
+            java.util.Collections.synchronizedMap(java.util.WeakHashMap<Class<*>, java.lang.reflect.Method>())
+
+        fun encodeBuffer(message: Any): ByteArray =
+            runCatching { protoBufferEncodeMethod(message) as? ByteArray }.getOrNull()
+                ?: byteArrayOf()
+
+        fun elementBuffer(bufferParent: Any?): ByteArray {
+            if (bufferParent == null) return byteArrayOf()
+
+            // 21.49 passes a wrapper that itself extends the native message, but its own bytes
+            // hold only the wrapper and no element strings. The wrapped messages are returned
+            // by the no-argument methods that return the native message type, so use the
+            // largest one instead of encoding the wrapper.
+            val type = bufferParent.javaClass
+            fun read(getter: java.lang.reflect.Method): ByteArray {
+                val message = runCatching {
+                    getter.isAccessible = true
+                    getter.invoke(bufferParent)
+                }.getOrNull() ?: return byteArrayOf()
+                return encodeBuffer(message)
+            }
+
+            bestBufferGetterCache[type]?.let { getter ->
+                val bytes = read(getter)
+                if (bytes.isNotEmpty()) return bytes
+            }
+
+            val getters = bufferEncoderCache.getOrPut(type) {
+                // Only the methods declared by an interface of the wrapper, such as the
+                // element/component accessors of 21.49. Inherited protobuf field getters
+                // also return the message type, but they return a part of the element instead
+                // of the element itself.
+                type.interfaces
+                    .flatMap { it.declaredMethods.toList() }
+                    .filter { method ->
+                        method.parameterCount == 0 &&
+                                protoBufferEncodeClass.isAssignableFrom(method.returnType)
+                    }
+            }
+            var best = byteArrayOf()
+            var bestGetter: java.lang.reflect.Method? = null
+            for (getter in getters) {
+                val bytes = read(getter)
+                if (bytes.size > best.size) {
+                    best = bytes
+                    bestGetter = getter
+                }
+            }
+            if (best.isNotEmpty()) {
+                bestGetter?.let { bestBufferGetterCache[type] = it }
+                return best
+            }
+
+            return if (protoBufferEncodeClass.isInstance(bufferParent)) {
+                encodeBuffer(bufferParent)
+            } else {
+                byteArrayOf()
+            }
+        }
+
         // FemAlloy: any failure here used to be thrown back into Litho's component creation on a
         // background thread, spamming the log with uncaught exceptions for every affected component.
         // Report it once and let the component be created unfiltered instead.
@@ -112,11 +189,7 @@ internal fun sharedLithoFilterPatch(
         after { param ->
             try {
                 val conversion = param.args.getOrNull(1)
-                val bufferParent = param.args.getOrNull(2)
-                // Verify it's the expected subclass just in case.
-                val buffer = if (protoBufferEncodeClass.isInstance(bufferParent)) {
-                    protoBufferEncodeMethod(bufferParent) as? ByteArray ?: byteArrayOf()
-                } else byteArrayOf()
+                val buffer = elementBuffer(param.args.getOrNull(2))
                 val buttonViewModel = buttonViewModelThreadLocal.get()
                 buttonViewModelThreadLocal.remove()
                 val accessibilityId = buttonViewModel

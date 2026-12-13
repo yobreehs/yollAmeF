@@ -1,8 +1,8 @@
 [submodule "morphe-patches"]
 	path = morphe-patches
 	url = https://github.com/yobreehs/morphe-patches
-	branch = femalloy-v1.45
+	branch = femalloy-v2.5.0
 [submodule "morphe-patches-library"]
 	path = morphe-patches-library
 	url = https://github.com/yobreehs/morphe-patches-library
-	branch = femalloy-v1.8.0-dev.1
+	branch = femalloy-v2.3.3

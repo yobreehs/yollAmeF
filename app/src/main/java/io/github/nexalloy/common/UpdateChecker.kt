@@ -54,8 +54,8 @@ data class VersionInfo(val versionCode: Int, val versionName: String) {
     }
 }
 
-const val OWNER = "sheerboy"
-const val REPO = "FemAlloy"
+const val OWNER = "yobreehs"
+const val REPO = "yollAmeF"
 const val currentVersionCode = BuildConfig.VERSION_CODE
 
 class UpdateChecker() : CoroutineScope {

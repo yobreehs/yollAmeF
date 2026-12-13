@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube.layout.miniplayer
 
+import io.github.nexalloy.FindClassFunc
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
@@ -16,10 +17,8 @@ import io.github.nexalloy.morphe.opcode
 /**
  * Draggable miniplayer rect getter, used as the class holder for the horizontal drag hooks.
  */
+@RestrictQuery
 internal object MiniplayerRectDragFieldsNameFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Landroid/graphics/Rect;",
-    parameters = listOf("I", "I"),
     filters = listOf(
         opcode(Opcode.IF_GEZ),
         fieldAccess(
@@ -45,10 +44,24 @@ internal object MiniplayerRectDragFieldsNameFingerprint : Fingerprint(
 )
 
 /**
+ * In 21.47+ the miniplayer controller class is no longer the class of this fingerprint;
+ * it is the class that declares the previous-rect field read by the filter above.
+ */
+private val miniplayerControllerFinder: FindClassFunc = {
+    val field = MiniplayerRectDragFieldsNameFingerprint.match()
+        .instructionMatches[1].instruction.fieldRef!!
+    val controllerDescriptor = field.descriptor.substringBefore("->")
+    findClass {
+        matcher {
+            descriptor = controllerDescriptor
+        }
+    }.single()
+}
+
+/**
  * The method that repositions the miniplayer with the dragged rect.
  */
 internal object MiniplayerHorizontalRepositionFingerprint : Fingerprint(
-    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/graphics/Rect;"),
@@ -59,13 +72,16 @@ internal object MiniplayerHorizontalRepositionFingerprint : Fingerprint(
             name = "left",
         ),
     ),
-)
+) {
+    init {
+        classFinder = miniplayerControllerFinder
+    }
+}
 
 /**
  * Offscreen miniplayer bounds handler.
  */
 internal object MiniplayerOffscreenHandlerFingerprint : Fingerprint(
-    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("I", "I", "I", "I"),
@@ -78,11 +94,16 @@ internal object MiniplayerOffscreenHandlerFingerprint : Fingerprint(
             returnType = "V",
         ),
     ),
-)
+) {
+    init {
+        classFinder = miniplayerControllerFinder
+    }
+}
 
 /**
  * Offscreen rect validator used when dragging the miniplayer.
  */
+@RestrictQuery
 internal object MiniplayerOffscreenRectValidatorFingerprint : Fingerprint(
     // Private in 21.44+, public before that.
     parameters = listOf("I", "I", "I"),

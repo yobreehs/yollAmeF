@@ -44,6 +44,8 @@ internal object FullScreenEngagementAdContainerFingerprint : Fingerprint(
     )
 )
 
+// The hosting class (CompactYpcOfferModuleView) was removed in YouTube 21.49.
+@SkipTest
 internal object GetPremiumViewFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/app/red/presenter/CompactYpcOfferModuleView;",
     name = "onMeasure",

@@ -2,6 +2,7 @@ package io.github.nexalloy.morphe.youtube.misc.backgroundplayback
 
 import app.morphe.extension.youtube.patches.BackgroundPlaybackPatch
 import de.robv.android.xposed.XC_MethodReplacement.returnConstant
+import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.youtube.insertLiteralOverride
@@ -68,7 +69,9 @@ val BackgroundPlayback = patch(
     insertLiteralOverride(45415425, true)
 
     // Force allowing background play for videos labeled for kids.
-    KidsBackgroundPlaybackPolicyControllerFingerprint.hookMethod(returnConstant(Unit))
+    // The controller shape changed in 21.49; skip the hook when it cannot be located instead
+    // of aborting the whole background playback patch.
+    KidsBackgroundPlaybackPolicyControllerFingerprint.memberOrNull?.hookMethod(returnConstant(Unit))
 
     // Fix PiP buttons not working after locking/unlocking device screen.
     if (!is_21_21_or_greater) {

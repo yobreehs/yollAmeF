@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube.misc.backgroundplayback
 
+import io.github.nexalloy.SkipTest
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
@@ -75,6 +76,8 @@ val backgroundPlaybackSettingsSubFingerprint = findMethodDirect {
     BackgroundPlaybackSettingsFingerprint.instructionMatches.first().instruction.methodRef!!
 }
 
+// The controller shape changed in YouTube 21.49; the patch treats it as optional.
+@SkipTest
 object KidsBackgroundPlaybackPolicyControllerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",

@@ -61,6 +61,7 @@ import io.github.nexalloy.ui.components.SettingsCard
 import io.github.nexalloy.ui.components.SwitchRow
 import io.github.nexalloy.ui.components.isPackageInstalled
 import io.github.nexalloy.ui.theme.FemAlloyTheme
+import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -206,24 +207,37 @@ private fun PatchList(
 
     fun stopAndOpen() {
         val intent = launchIntent ?: return
-        runCatching {
-            context.getSystemService(ActivityManager::class.java)
-                ?.killBackgroundProcesses(packageName)
-        }
-        // Give the system a moment to tear the target process down before bringing it back.
-        Handler(Looper.getMainLooper()).postDelayed({
-            runCatching {
-                context.startActivity(
-                    Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        // killBackgroundProcesses() does not stop an app that is in the foreground, so use root
+        // when it is available and fall back to the ActivityManager call otherwise.
+        Thread {
+            val stopped = runCatching {
+                val process = Runtime.getRuntime().exec(
+                    arrayOf("su", "-c", "am force-stop $packageName"),
                 )
-            }.onFailure {
-                Toast.makeText(
-                    context,
-                    it.message ?: "Unable to open $appName",
-                    Toast.LENGTH_SHORT,
-                ).show()
+                val finished = process.waitFor(3, TimeUnit.SECONDS)
+                if (!finished) process.destroy()
+                finished && process.exitValue() == 0
+            }.getOrDefault(false)
+            if (!stopped) {
+                runCatching {
+                    context.getSystemService(ActivityManager::class.java)
+                        ?.killBackgroundProcesses(packageName)
+                }
             }
-        }, 350)
+            Handler(Looper.getMainLooper()).postDelayed({
+                runCatching {
+                    context.startActivity(
+                        Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }.onFailure {
+                    Toast.makeText(
+                        context,
+                        it.message ?: "Unable to open $appName",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }, if (stopped) 250L else 600L)
+        }.start()
     }
 
     fun persistAll(value: (Patch) -> Boolean) {
