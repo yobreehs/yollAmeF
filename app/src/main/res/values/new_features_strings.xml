@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- New features screen titles -->
+    <string name="morphe_new_features_captions_title">Captions</string>
+    <string name="morphe_new_features_player_title">Player</string>
+    <string name="morphe_new_features_glass_title">Glass player controls</string>
+    <string name="morphe_new_features_feed_title">Feed</string>
+    <string name="morphe_new_features_navigation_title">Navigation bar</string>
+    <string name="morphe_new_features_shorts_title">Shorts</string>
+    <string name="morphe_new_features_misc_title">Miscellaneous</string>
+
+    <!-- Captions rework strings missing from Morphe addresources -->
+    <string name="morphe_use_android_caption_style_title">Use Android caption style</string>
+    <string name="morphe_use_android_caption_style_summary">Use the device caption style and customization options instead of YouTube\'s caption styles</string>
+    <string name="morphe_override_publisher_caption_styles_title">Override publisher caption styles</string>
+    <string name="morphe_override_publisher_caption_styles_summary">Ignore custom caption styles chosen by the video creator</string>
+
+    <!-- YouTube Music new features screen titles -->
+    <string name="morphe_new_features_music_player_title">Player</string>
+    <string name="morphe_new_features_music_library_title">Library &amp; navigation</string>
+    <string name="morphe_new_features_music_appearance_title">Appearance</string>
+    <string name="morphe_new_features_music_lyrics_title">Lyrics</string>
+    <string name="morphe_new_features_music_ask_music_title">Ask Music</string>
+    <string name="morphe_new_features_music_misc_title">Miscellaneous</string>
+
+    <!-- YouTube Music lyrics save format strings missing from Morphe addresources -->
+    <string name="morphe_music_lyrics_save_ttml_title">Save as TTML file</string>
+    <string name="morphe_music_lyrics_save_ttml_summary">Saves lyrics as a TTML file with timings, translations and romanization</string>
+    <string name="morphe_music_lyrics_save_all_formats_title">Save all lyric formats</string>
+    <string name="morphe_music_lyrics_save_all_formats_summary">Saves TTML and LRC files together with the plain lyrics</string>
+</resources>

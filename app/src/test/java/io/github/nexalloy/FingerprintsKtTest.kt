@@ -212,23 +212,34 @@ class FingerprintsKtTest(val apkPath: Path) {
     @TestFactory
     fun fingerprintTest(): Iterator<DynamicTest> = sequence {
         val app = when {
-            apkPath.name.startsWith("com.google.android.youtube") -> "youtube"
+            apkPath.name.startsWith("com.google.android.youtube.") -> "youtube"
             apkPath.name.startsWith("com.google.android.apps.youtube.music") -> "music"
             apkPath.name.startsWith("com.reddit.frontpage") -> "reddit"
+            apkPath.name.startsWith("com.google.android.apps.photos") -> "googlephotos"
+            apkPath.name.startsWith("com.microblink.photomath") -> "photomath"
+            apkPath.name.startsWith("com.instagram.android") -> "meta"
+            apkPath.name.startsWith("com.instagram.barcelona") -> "meta"
             else -> return@sequence
         }
 
-        fun findFingerprintPackages(rootPackage:String): MutableList<String> =
-            Files.walk(Path(rootPackage))
+        fun findFingerprintPackages(rootPackage: String): MutableList<String> =
+            if (!Files.exists(Path(rootPackage))) mutableListOf()
+            else Files.walk(Path(rootPackage))
                 .filter { Files.isRegularFile(it) && it.fileName.toString() == "Fingerprints.kt" }
                 .map {
-                    // drop src/main/java, drop filename → package name
-                    it.parent.invariantSeparatorsPathString.split("/").drop(3)
-                        .joinToString(".")
+                    // Prefer the declared package, since the source directory does not
+                    // always match the Kotlin package (e.g. music/misc/audio).
+                    Files.readAllLines(it).firstOrNull { line -> line.startsWith("package ") }
+                        ?.removePrefix("package ")?.trim()
+                        ?: it.parent.invariantSeparatorsPathString.split("/").drop(3)
+                            .joinToString(".")
                 }.toList().toMutableList()
 
-        val packageNames =
-            findFingerprintPackages("src/main/java/io/github/nexalloy/morphe/$app")
+        val sourceRoots = listOf(
+            "src/main/java/io/github/nexalloy/morphe/$app",
+            "src/main/java/io/github/nexalloy/revanced/$app",
+        )
+        val packageNames = sourceRoots.flatMap { findFingerprintPackages(it) }.toMutableList()
 
         // Add shared fingerprints packages.
         if (app == "youtube"  || app == "music"){

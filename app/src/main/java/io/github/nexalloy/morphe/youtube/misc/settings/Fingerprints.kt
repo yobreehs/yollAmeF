@@ -25,6 +25,12 @@ val PreferenceFragmentCompat_addPreferencesFromResource = findMethodDirect {
             matcher {
                 returnType = "void"
                 paramTypes("int")
+                usingStrings("This should be called after super.onCreate.")
+            }
+        }.singleOrNull() ?: preferenceFragmentCompat.findMethod {
+            matcher {
+                returnType = "void"
+                paramTypes("int")
             }
         }.singleOrNull() ?: preferenceFragmentCompat.findMethod {
             matcher {

@@ -1,7 +1,6 @@
 package io.github.nexalloy.morphe.youtube.misc.feedcards
 
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch
-import com.facebook.litho.ComponentHost
 import io.github.nexalloy.morphe.shared.misc.proto.hookElement
 import io.github.nexalloy.morphe.youtube.misc.playertype.PlayerTypeHook
 import io.github.nexalloy.morphe.youtube.misc.proto.elementProtoParserHookPatch
@@ -31,7 +30,7 @@ internal val feedVideoCardsHookPatch = patch(
     FeedCardComponentHostLayoutFingerprint.hookMethod {
         after {
             if (!it.hasThrowable()) {
-                FeedVideoCardsPatch.onComponentHostLayout(it.thisObject as ComponentHost)
+                FeedVideoCardsPatch.onComponentHostLayout(it.thisObject as android.view.ViewGroup)
             }
         }
     }

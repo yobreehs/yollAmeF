@@ -12,6 +12,8 @@ import io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBar
 import io.github.nexalloy.morphe.youtube.misc.engagement.EngagementPanelHook
 import io.github.nexalloy.morphe.youtube.misc.litho.filter.LithoFilter
 import io.github.nexalloy.morphe.youtube.misc.litho.observer.LayoutReloadObserver
+import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
+import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_51_or_greater
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
 import org.luckypray.dexkit.wrap.DexMethod
@@ -91,7 +93,8 @@ val HideShortsComponents = patch(
         EngagementPanelHook,
         LayoutReloadObserver,
         LithoFilter,
-        NavigationBar
+        NavigationBar,
+        VersionCheck
     )
 
     addLithoFilter(ShortsFilter())
@@ -125,12 +128,26 @@ val HideShortsComponents = patch(
 
     // region Disable double-tap to like.
 
-    DoubleTapToLikeLogicFingerprint.hookMethod {
-        val doubleTapField = ::isDoubleTapField.field
-        before {
-            val originalValue = doubleTapField.get(it.thisObject) as Boolean
-            val newValue = ShortsFilter.allowDoubleTapToLike(originalValue)
-            doubleTapField.set(it.thisObject, newValue)
+    if (is_21_51_or_greater) {
+        DoubleTapToLikeLogicFingerprint.hookMethod {
+            val doubleTapField = ::isDoubleTapField.field
+            val tracedField = ::doubleTapTracedField.field
+            before {
+                if (!ShortsFilter.allowDoubleTapToLike(true)) {
+                    // Forget the first tap, so the second tap is never a double tap.
+                    doubleTapField.set(it.thisObject, false)
+                    tracedField.set(it.thisObject, null)
+                }
+            }
+        }
+    } else {
+        DoubleTapToLikeLogicLegacyFingerprint.hookMethod {
+            val doubleTapField = ::isLegacyDoubleTapField.field
+            before {
+                val originalValue = doubleTapField.get(it.thisObject) as Boolean
+                val newValue = ShortsFilter.allowDoubleTapToLike(originalValue)
+                doubleTapField.set(it.thisObject, newValue)
+            }
         }
     }
 

@@ -6,6 +6,7 @@ import io.github.nexalloy.morphe.youtube.insertLiteralOverride
 import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_20_26_or_greater
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_07_or_greater
+import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_51_or_greater
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 
@@ -30,7 +31,11 @@ internal val fixPagePaddingPatch = patch {
         }
     })
 
-    val setPadding = ::browseListSetPaddingMethod.method
+    val setPadding = if (is_21_51_or_greater) {
+        ::searchResultsSetPaddingMethod.method
+    } else {
+        ::browseListSetPaddingMethod.method
+    }
     val paddingHook = scopedHook(setPadding) {
         before {
             if (innerDepth == 0) {
@@ -38,7 +43,11 @@ internal val fixPagePaddingPatch = patch {
             }
         }
     }
-    BrowseListBottomPaddingFingerprint.hookMethod(paddingHook)
+    if (is_21_51_or_greater) {
+        SearchResultsListBottomPaddingFingerprint.hookMethod(paddingHook)
+    } else {
+        BrowseListBottomPaddingFingerprint.hookMethod(paddingHook)
+    }
 
     if (is_20_26_or_greater) {
         // 21.44+ has more than one method with this shape (a second list wrapper). The

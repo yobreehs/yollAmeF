@@ -18,6 +18,7 @@ import io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarRendererFingerp
 import io.github.nexalloy.morphe.youtube.misc.navigation.hookNavigationButtonCreated
 import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_20_31_or_greater
+import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_51_or_greater
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
@@ -149,13 +150,29 @@ val NavigationBar = patch(
     // disableAutoHidingNavigationBar
 
     if (is_20_31_or_greater) {
-        listOf(
-            AutoHideNavigationBarOnFeedScrollingFingerprint,
-            AutoHideNavigationBarOnDismissMiniplayerFingerprint,
-        ).forEach {
-            it.hookMethod {
+        AutoHideNavigationBarOnFeedScrollingFingerprint.hookMethod {
+            before { param ->
+                if (Settings.DISABLE_AUTO_HIDE_NAVIGATION_BAR.get()) {
+                    param.result = null
+                }
+            }
+        }
+        if (is_21_51_or_greater) {
+            // 21.51+ has two methods for the drag, and a feature flag decides which one moves
+            // the navigation bar, so both are disabled when auto-hiding is turned off.
+            AutoHideNavigationBarOnDismissMiniplayerNewFingerprint.dexMethodList.forEach { method ->
+                method.hookMethod {
+                    before { param ->
+                        if (Settings.DISABLE_AUTO_HIDE_NAVIGATION_BAR.get()) {
+                            param.result = null
+                        }
+                    }
+                }
+            }
+        } else {
+            AutoHideNavigationBarOnDismissMiniplayerFingerprint.hookMethod {
                 before { param ->
-                    if (NavigationBarPatch.disableAutoHidingNavigationBar()) {
+                    if (Settings.DISABLE_AUTO_HIDE_NAVIGATION_BAR.get()) {
                         param.result = null
                     }
                 }

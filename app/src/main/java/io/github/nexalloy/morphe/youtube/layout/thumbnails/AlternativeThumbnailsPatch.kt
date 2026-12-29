@@ -41,7 +41,6 @@ val AlternativeThumbnailsPatch = patch(
                     SwitchPreference("morphe_dearrow_titles_library"),
                     SwitchPreference("morphe_dearrow_titles_player"),
                     SwitchPreference("morphe_dearrow_titles_search"),
-                    SwitchPreference("morphe_dearrow_titles_icon", summary = true),
                     SwitchPreference("morphe_dearrow_casual_mode", summary = true),
                     TextPreference("morphe_dearrow_casual_mode_min_votes", inputType = InputType.NUMBER)
                 )

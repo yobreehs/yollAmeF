@@ -11,15 +11,14 @@ import app.morphe.extension.shared.sponsorblock.ui.SponsorBlockAboutPreference
 import app.morphe.extension.youtube.settings.preference.ChannelWhitelistPreference
 import app.morphe.extension.youtube.sponsorblock.YouTubeSponsorBlockConfig
 import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockApiUrlPreference
-import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockCreateSegmentSwitchPreference
 import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockGuidelinesPreference
 import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockImportExportPreference
+import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockPlayerButtonSwitchPreference
 import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockPrivateUserIdPreference
 import app.morphe.extension.youtube.sponsorblock.preferences.SponsorBlockSegmentStepPreference
-import app.morphe.extension.youtube.sponsorblock.ui.CreateSegmentButton
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockStatsPreferenceCategory
+import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockButton
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockViewController
-import app.morphe.extension.youtube.sponsorblock.ui.VotingButton
 import io.github.nexalloy.R
 import io.github.nexalloy.morphe.music.misc.playservice.versionCheckPatch
 import io.github.nexalloy.morphe.shared.misc.settings.preference.BasePreference
@@ -63,7 +62,11 @@ val SponsorBlock = patch(
                 key = "morphe_sb_appearance_category",
                 sorting = PreferenceScreenPreference.Sorting.UNSORTED,
                 preferences = setOf(
-                    SwitchPreference("morphe_sb_voting_button", summary = true),
+                    SwitchPreference(
+                        key = "morphe_sb_player_button",
+                        summary = true,
+                        tag = SponsorBlockPlayerButtonSwitchPreference::class.java,
+                    ),
                     SwitchPreference("morphe_sb_compact_skip_button", summary = true),
                     SwitchPreference("morphe_sb_auto_hide_skip_button", summary = true),
                     ListPreference(key = "morphe_sb_auto_hide_skip_button_duration"),
@@ -93,11 +96,6 @@ val SponsorBlock = patch(
                 key = "morphe_sb_create_segment_category",
                 sorting = PreferenceScreenPreference.Sorting.UNSORTED,
                 preferences = setOf(
-                    SwitchPreference(
-                        key = "morphe_sb_create_new_segment",
-                        summary = true,
-                        tag = SponsorBlockCreateSegmentSwitchPreference::class.java,
-                    ),
                     TextPreference(
                         key = "morphe_sb_create_new_segment_step",
                         tag = SponsorBlockSegmentStepPreference::class.java,
@@ -174,8 +172,8 @@ val SponsorBlock = patch(
 
     addTopControl(
         R.layout.morphe_sb_button,
-        R.id.morphe_sb_voting_button,
-        R.id.morphe_sb_create_segment_button
+        R.id.morphe_sb_button,
+        R.id.morphe_sb_button
     )
 
     // Hook the video time methods.
@@ -219,17 +217,11 @@ val SponsorBlock = patch(
         )
     )
 
-    // Change visibility of the buttons.
+    // Initialize the player button.
     initializeTopControl(
         ControlInitializer(
-            R.id.morphe_sb_create_segment_button,
-            CreateSegmentButton::initializeLegacyButton
-        )
-    )
-    initializeTopControl(
-        ControlInitializer(
-            R.id.morphe_sb_voting_button,
-            VotingButton::initializeLegacyButton
+            R.id.morphe_sb_button,
+            SponsorBlockButton::initializeLegacyButton
         )
     )
 

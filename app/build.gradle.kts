@@ -58,7 +58,7 @@ android {
 
     defaultConfig {
         applicationId = "fem.alloy"
-        versionCode = 163
+        versionCode = 165
         versionName = "2.0.$versionCode"
         val patchVersion = Properties().apply {
             rootProject.file("morphe-patches/gradle.properties").inputStream().use { load(it) }
@@ -97,7 +97,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
-            isShrinkResources = false
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
@@ -111,6 +111,10 @@ android {
         resources {
             merges += "META-INF/xposed/*"
 //            excludes += "**"
+        }
+        jniLibs {
+            // Extension APKs only ship classes.dex; liblitertlm_jni.so is downloaded at runtime.
+            excludes += "**/liblitertlm_jni.so"
         }
     }
 
@@ -129,6 +133,7 @@ android {
                 "../morphe-patches/extensions/youtube/src/main/java",
                 "../morphe-patches/extensions/music/src/main/java",
                 "../morphe-patches/extensions/reddit/src/main/java",
+                "../morphe-patches/extensions/assistant/library/src/main/java",
                 "../morphe-patches-library/extension-library/src/main/java"
             )
             java.directories += srcDirs
@@ -167,7 +172,8 @@ kotlin {
             "-Xno-param-assertions",
             "-Xno-receiver-assertions",
             "-Xno-call-assertions",
-            "-Xcontext-parameters"
+            "-Xcontext-parameters",
+            "-Xskip-metadata-version-check"
         )
         jvmTarget = JvmTarget.JVM_17
     }
@@ -179,6 +185,16 @@ tasks.withType<Test> {
     // `./gradlew -Dfemalloy.baseline=v1.45.0 :app:testDebugUnitTest --tests ...PatchInventoryTest`.
     listOf("femalloy.baseline", "femalloy.appBaseline", "femalloy.strictInventory", "femalloy.reportPath").forEach { name ->
         System.getProperty(name)?.let { systemProperty(name, it) }
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" &&
+            requested.name in listOf("kotlin-stdlib", "kotlin-stdlib-jdk7", "kotlin-stdlib-jdk8")
+        ) {
+            useVersion("2.2.10")
+        }
     }
 }
 
@@ -218,6 +234,16 @@ dependencies {
     implementation(libs.protobuf.javalite)
     implementation(libs.collections4)
     implementation(libs.lang3)
+    implementation("io.github.morpheapp:libass-jni:0.1.2")
+    implementation("io.github.fastfilter.fastfilter_java:fastfilter:1.0.5")
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1") {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
+    }
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta5") {
+        exclude(group = "androidx.appcompat")
+    }
 
     // Upstream extension code that relies on libraries Morphe's patcher bundles itself.
     // Provided by the Xposed/LSPosed runtime or only needed by optional features.

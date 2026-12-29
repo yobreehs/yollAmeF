@@ -1,6 +1,6 @@
 package io.github.nexalloy.morphe.youtube.layout.captions
 
-import app.morphe.extension.youtube.patches.AutoCaptionsPatch
+import app.morphe.extension.youtube.patches.captions.AutoCaptionsPatch
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.youtube.insertLiteralOverride
 import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck

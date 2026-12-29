@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- New features screen titles -->
+    <string name="morphe_new_features_captions_title">Субтитры</string>
+    <string name="morphe_new_features_player_title">Плеер</string>
+    <string name="morphe_new_features_glass_title">Стеклянные кнопки плеера</string>
+    <string name="morphe_new_features_feed_title">Лента</string>
+    <string name="morphe_new_features_navigation_title">Панель навигации</string>
+    <string name="morphe_new_features_shorts_title">Shorts</string>
+    <string name="morphe_new_features_misc_title">Разное</string>
+
+    <!-- Captions rework strings missing from Morphe addresources -->
+    <string name="morphe_use_android_caption_style_title">Стиль субтитров Android</string>
+    <string name="morphe_use_android_caption_style_summary">Использовать системный стиль и настройки субтитров вместо стилей YouTube</string>
+    <string name="morphe_override_publisher_caption_styles_title">Переопределять стили автора</string>
+    <string name="morphe_override_publisher_caption_styles_summary">Игнорировать пользовательские стили субтитров, выбранные автором видео</string>
+
+    <!-- YouTube Music new features screen titles -->
+    <string name="morphe_new_features_music_player_title">Плеер</string>
+    <string name="morphe_new_features_music_library_title">Медиатека и навигация</string>
+    <string name="morphe_new_features_music_appearance_title">Внешний вид</string>
+    <string name="morphe_new_features_music_lyrics_title">Тексты песен</string>
+    <string name="morphe_new_features_music_ask_music_title">Ask Music</string>
+    <string name="morphe_new_features_music_misc_title">Разное</string>
+
+    <!-- YouTube Music lyrics save format strings missing from Morphe addresources -->
+    <string name="morphe_music_lyrics_save_ttml_title">Сохранить как файл TTML</string>
+    <string name="morphe_music_lyrics_save_ttml_summary">Сохранять текст песни в TTML с таймингами, переводом и романизацией</string>
+    <string name="morphe_music_lyrics_save_all_formats_title">Сохранять все форматы текста</string>
+    <string name="morphe_music_lyrics_save_all_formats_summary">Сохранять файлы TTML и LRC вместе с обычным текстом</string>
+</resources>

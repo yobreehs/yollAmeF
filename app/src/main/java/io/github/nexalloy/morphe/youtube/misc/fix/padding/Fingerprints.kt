@@ -3,6 +3,7 @@ package io.github.nexalloy.morphe.youtube.misc.fix.padding
 import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.SkipTest
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.youtube.interaction.channelsearch.ChannelSearchResultsFragmentOnCreateViewFingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.Opcode
@@ -56,6 +57,37 @@ internal object FeedListPaddingFingerprint : Fingerprint(
  * Sets the bottom padding of the list of a browse page laid out behind the navigation bar,
  * to the navigation bar height plus the bottom window inset, once the window insets are known.
  */
+/**
+ * 21.51+ sets the bottom padding of the search results list in a method of the search results
+ * fragment, with the list as the first parameter.
+ */
+@RequireAppVersion(minVersion = "21.51.000")
+internal object SearchResultsListBottomPaddingFingerprint : Fingerprint(
+    classFingerprint = ChannelSearchResultsFragmentOnCreateViewFingerprint,
+    returnType = "V",
+    parameters = listOf("Landroid/support/v7/widget/RecyclerView;", "I", "Z"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Landroid/support/v7/widget/RecyclerView;",
+            name = "getPaddingRight"
+        ),
+        methodCall(
+            definingClass = "Landroid/support/v7/widget/RecyclerView;",
+            name = "setPadding",
+            location = MatchAfterWithin(12)
+        )
+    )
+)
+
+@get:RequireAppVersion(minVersion = "21.51.000")
+internal val searchResultsSetPaddingMethod = findMethodDirect {
+    SearchResultsListBottomPaddingFingerprint.instructionMatches.last().instruction.methodRef!!
+}
+
+/**
+ * 21.50 and older set the bottom padding of a browse page list in a lambda.
+ */
+@RequireAppVersion(maxVersion = "21.50.999")
 internal object BrowseListBottomPaddingFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Ljava/lang/Object;"),
@@ -80,6 +112,7 @@ internal object BrowseListBottomPaddingFingerprint : Fingerprint(
     )
 )
 
+@get:RequireAppVersion(maxVersion = "21.50.999")
 internal val browseListSetPaddingMethod = findMethodDirect {
     BrowseListBottomPaddingFingerprint.instructionMatches.last().instruction.methodRef!!
 }

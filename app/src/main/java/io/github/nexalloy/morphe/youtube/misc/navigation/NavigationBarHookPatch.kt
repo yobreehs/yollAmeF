@@ -114,7 +114,7 @@ val NavigationBarHook = patch(
     // Hook navigation bar touches, so a tap on an already selected tab
     // (which closes an on-screen search) is detected.
     PivotBarDispatchTouchEventFingerprint.hookMethod {
-        before { NavigationBar.navigationBarTouched(it.args[0] as MotionEvent) }
+        before { NavigationBar.navigationBarTouched(it.thisObject as View, it.args[0] as MotionEvent) }
     }
 
     // Hook the search bar.

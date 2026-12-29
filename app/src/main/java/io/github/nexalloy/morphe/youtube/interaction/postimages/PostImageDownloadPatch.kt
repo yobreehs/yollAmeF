@@ -9,7 +9,6 @@ package io.github.nexalloy.morphe.youtube.interaction.postimages
 
 import android.view.MotionEvent
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch
-import com.facebook.litho.ComponentHost
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.morphe.shared.misc.proto.hookElement
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
@@ -43,7 +42,7 @@ val postImageDownloadPatch = patch(
     ComponentHostDispatchTouchEventFingerprint.hookMethod {
         before {
             if (PostImageDownloadPatch.onComponentHostTouch(
-                    it.thisObject as ComponentHost, it.args[0] as MotionEvent
+                    it.thisObject as android.view.ViewGroup, it.args[0] as MotionEvent
                 )
             ) {
                 it.result = true
